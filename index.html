@@ -1,425 +1,863 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Siêu Ứng Dụng Học Tập - London Pro Max</title>
-    <style>
-        :root {
-            --primary-color: #3498db; --secondary-color: #e74c3c; --bg-color: #f0f2f5;
-            --en-color: #007bff; --cn-color: #e67e22; --success-color: #27ae60;
-            --glass-bg: rgba(255, 255, 255, 0.85);
-        }
-        body { 
-            font-family: 'Segoe UI', Tahoma, sans-serif; 
-            /* CẬP NHẬT HÌNH NỀN TỪ ẢNH BẠN GỬI */
-            background: url('https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?q=80&w=2070&auto=format&fit=crop') no-repeat center center fixed;
-            background-size: cover;
-            display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; min-height: 100vh;
-        }
-        
-        /* Hiệu ứng Glassmorphism cho các khung */
-        .file-manager, .container { 
-            background: var(--glass-bg) !important; 
-            backdrop-filter: blur(10px); 
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.3);
-        }
-
-        .file-manager { padding: 15px; border-radius: 15px; width: 100%; max-width: 500px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-        .file-controls { display: flex; gap: 10px; align-items: center; }
-        select#file-selector { flex-grow: 1; padding: 10px; border-radius: 8px; border: 2px solid #ddd; outline: none; font-weight: bold; }
-        .file-btn { padding: 10px 15px; border: none; border-radius: 8px; cursor: pointer; color: white; font-weight: bold; }
-        
-        .container { padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); width: 100%; max-width: 500px; display: none; margin-bottom: 20px; }
-        .container.active { display: block; }
-        h2 { text-align: center; color: var(--primary-color); margin-top: 0; text-shadow: 1px 1px 2px rgba(255,255,255,0.8); }
-        
-        .search-container { position: relative; width: 100%; margin-bottom: 10px; }
-        .suggestions { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #ddd; border-radius: 0 0 10px 10px; z-index: 100; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: none; max-height: 200px; overflow-y: auto; }
-        .suggestion-item { padding: 10px; cursor: pointer; border-bottom: 1px solid #eee; font-size: 0.9rem; }
-        .suggestion-item:hover { background: #f0f7ff; }
-
-        .filter-group { display: flex; gap: 5px; margin-bottom: 15px; justify-content: center; }
-        .filter-btn { padding: 5px 12px; border: 1px solid #ddd; border-radius: 15px; background: white; font-size: 0.75rem; cursor: pointer; color: #666; }
-        .filter-btn.active { background: #333; color: white; border-color: #333; }
-
-        .input-group { margin-bottom: 12px; }
-        label { font-size: 0.85rem; font-weight: bold; margin-bottom: 4px; display: block; color: #333; }
-        input { width: 100%; padding: 10px; border: 2px solid #eee; border-radius: 8px; box-sizing: border-box; font-size: 1rem; background: rgba(255,255,255,0.9); }
-        
-        .type-checkbox-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(65px, 1fr)); gap: 6px; background: rgba(255,255,255,0.5); padding: 12px; border-radius: 10px; border: 1px dashed #666; }
-        .type-checkbox-group label { display: flex; align-items: center; gap: 4px; font-weight: 500; font-size: 0.7rem; cursor: pointer; margin: 0; color: #000; }
-        .type-checkbox-group input { width: auto; cursor: pointer; }
-
-        .addBtn { width: 100%; padding: 12px; background-color: var(--primary-color); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; margin-top: 10px; }
-        .nav-tabs { display: flex; gap: 15px; margin-bottom: 20px; }
-        .tab-btn { padding: 12px 25px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; color: white; opacity: 0.7; transition: 0.3s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-        .tab-btn.active { opacity: 1; transform: scale(1.1); border: 2px solid white; }
-
-        .word-item { background: white; margin-bottom: 10px; padding: 15px 15px 15px 45px; border-radius: 12px; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,0.1); position: relative; border-left: 6px solid #ccc; transition: 0.3s; }
-        .select-item-check { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 18px !important; height: 18px; cursor: pointer; }
-        
-        .action-btns { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; align-items: center; }
-        .status-btn, .mini-flash-btn, .edit-word-btn { border: none; background: none; cursor: pointer; font-size: 1.1rem; padding: 2px; transition: 0.2s; }
-        .edit-word-btn:hover { transform: scale(1.2); }
-
-        .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
-        .topic-tag { font-size: 0.65rem; background: #e8f0fe; color: #1a73e8; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
-        .type-tag { font-size: 0.65rem; background: #fff1f0; color: #cf1322; padding: 1px 6px; border-radius: 4px; border: 1px solid #ffa39e; font-weight: bold; }
-        
-        .ipa-box { color: #2980b9; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; margin: 4px 0; }
-        .speak-icon { cursor: pointer; font-size: 1.2rem; filter: grayscale(100%); }
-        .speak-icon:hover { filter: grayscale(0%); }
-        .cn-char { font-size: 1.8rem; color: #333; margin: 5px 0; font-family: "Microsoft YaHei", sans-serif; }
-
-        /* Flashcard Area */
-        .flashcard-area { perspective: 1000px; margin: 20px 0; display: none; position: relative; width: 100%; }
-        .flashcard { width: 100%; height: 220px; transition: transform 0.6s; transform-style: preserve-3d; cursor: pointer; position: relative; }
-        .flashcard.flipped { transform: rotateY(180deg); }
-        .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 15px; font-size: 1.5rem; font-weight: bold; box-shadow: 0 8px 20px rgba(0,0,0,0.15); padding: 20px; box-sizing: border-box; background: white; border: 3px solid var(--primary-color); text-align: center; }
-        .card-back { transform: rotateY(180deg); border-style: dashed; color: #333; }
-        .close-flash { position: absolute; top: -15px; right: -5px; background: #e74c3c; color: white; border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; font-weight: bold; z-index: 10; }
-        .bulk-delete-bar { display: none; background: #fff1f0; border: 1px solid #ffa39e; padding: 10px; border-radius: 10px; margin-bottom: 15px; justify-content: space-between; align-items: center; width: 100%; box-sizing: border-box; }
-    </style>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>London Pro Max Ultra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    :root{
+      --bg:#050816;--glass:rgba(255,255,255,0.07);--border:rgba(255,255,255,0.12);
+      --blue:#00aeff;--purple:#7b61ff;--orange:#ff7b00;
+      --en:#00aeff;--cn:#ff7b00;--success:#2ecc71;--danger:#e74c3c;
+    }
+    body{
+      font-family:'Poppins',sans-serif;min-height:100vh;overflow-x:hidden;
+      background:radial-gradient(circle at top,#111936 0%,#050816 60%);
+      color:white;
+    }
+    canvas{position:fixed;inset:0;z-index:-1;}
+    .blur{position:fixed;width:500px;height:500px;border-radius:50%;filter:blur(130px);opacity:.35;animation:move 14s infinite alternate ease-in-out;z-index:-1;}
+    .blur1{background:#00a6ff;top:-100px;left:-100px;}
+    .blur2{background:#7b61ff;bottom:-100px;right:-100px;animation-delay:4s;}
+    @keyframes move{from{transform:translateY(0) scale(1);}to{transform:translateY(80px) translateX(40px) scale(1.2);}}
+ 
+    /* ── Layout ── */
+    .app{width:95%;max-width:1300px;margin:auto;padding:24px;}
+ 
+    /* ── Navbar ── */
+    .navbar{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:18px 28px;border-radius:22px;
+      background:var(--glass);backdrop-filter:blur(20px);
+      border:1px solid var(--border);margin-bottom:28px;
+      box-shadow:0 0 40px rgba(0,0,0,.4);
+    }
+    .logo{font-size:26px;font-weight:700;background:linear-gradient(90deg,#00aeff,#7b61ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .navbar-right{display:flex;gap:12px;align-items:center;}
+    .xp-badge{padding:10px 18px;border-radius:999px;background:linear-gradient(90deg,#00aeff,#7b61ff);font-weight:600;font-size:13px;animation:glow 2s infinite alternate;}
+    @keyframes glow{from{box-shadow:0 0 10px rgba(0,174,255,.4);}to{box-shadow:0 0 25px rgba(123,97,255,.9);}}
+ 
+    /* ── File Manager in navbar ── */
+    .file-bar{display:flex;gap:8px;align-items:center;}
+    select.file-sel{
+      padding:8px 14px;border-radius:12px;border:1px solid var(--border);
+      background:rgba(255,255,255,.1);color:white;font-family:'Poppins',sans-serif;
+      font-size:13px;outline:none;cursor:pointer;
+    }
+    select.file-sel option{background:#0e1230;color:white;}
+    .f-btn{
+      padding:8px 14px;border:none;border-radius:12px;cursor:pointer;
+      font-weight:600;font-size:15px;transition:.3s;
+    }
+    .f-btn.add{background:rgba(46,204,113,.2);color:#2ecc71;border:1px solid rgba(46,204,113,.4);}
+    .f-btn.del{background:rgba(231,76,60,.2);color:#e74c3c;border:1px solid rgba(231,76,60,.4);}
+    .f-btn:hover{transform:scale(1.1);}
+ 
+    /* ── Dashboard grid ── */
+    .dashboard{display:grid;grid-template-columns:260px 1fr;gap:22px;}
+    @media(max-width:768px){.dashboard{grid-template-columns:1fr;}}
+ 
+    /* ── Sidebar ── */
+    .sidebar{
+      background:var(--glass);border:1px solid var(--border);
+      backdrop-filter:blur(20px);border-radius:28px;padding:24px;
+      box-shadow:0 10px 40px rgba(0,0,0,.3);height:fit-content;
+      position:sticky;top:24px;
+    }
+    .sidebar h3{font-size:13px;text-transform:uppercase;letter-spacing:2px;opacity:.5;margin-bottom:18px;}
+    .menu{display:flex;flex-direction:column;gap:10px;}
+    .menu-btn{
+      border:none;background:rgba(255,255,255,.05);color:white;
+      padding:14px 18px;border-radius:16px;cursor:pointer;transition:.35s;
+      font-size:14px;font-weight:500;text-align:left;font-family:'Poppins',sans-serif;
+      border:1px solid transparent;
+    }
+    .menu-btn:hover,.menu-btn.active{
+      background:linear-gradient(90deg,rgba(0,174,255,.2),rgba(123,97,255,.2));
+      border-color:rgba(0,174,255,.4);
+      transform:translateX(6px);
+    }
+ 
+    /* Stats */
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:22px;}
+    .stat-card{
+      background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+      border-radius:20px;padding:20px;transition:.35s;position:relative;overflow:hidden;
+    }
+    .stat-card::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent,rgba(255,255,255,.07),transparent);transform:translateX(-100%);}
+    .stat-card:hover::before{animation:shine 1s;}
+    @keyframes shine{to{transform:translateX(100%);}}
+    .stat-card:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(0,0,0,.3);}
+    .stat-label{font-size:11px;opacity:.6;text-transform:uppercase;letter-spacing:1px;}
+    .stat-num{font-size:32px;font-weight:700;margin-top:6px;}
+    .stat-num.blue{background:linear-gradient(90deg,#00aeff,#7b61ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .stat-num.orange{background:linear-gradient(90deg,#ff7b00,#ffb347);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+    .stat-num.green{background:linear-gradient(90deg,#2ecc71,#1abc9c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+ 
+    /* ── Main panel ── */
+    .main-panel{
+      background:var(--glass);border:1px solid var(--border);
+      backdrop-filter:blur(20px);border-radius:28px;padding:28px;
+      box-shadow:0 10px 40px rgba(0,0,0,.3);
+    }
+ 
+    /* ── Tab buttons ── */
+    .lang-tabs{display:flex;gap:10px;margin-bottom:24px;}
+    .lang-tab{
+      padding:12px 28px;border:none;border-radius:14px;cursor:pointer;
+      font-weight:600;font-size:14px;transition:.35s;font-family:'Poppins',sans-serif;
+      background:rgba(255,255,255,.06);color:rgba(255,255,255,.5);border:1px solid transparent;
+    }
+    .lang-tab.active-en{background:linear-gradient(90deg,rgba(0,174,255,.25),rgba(0,174,255,.1));color:#00aeff;border-color:rgba(0,174,255,.4);}
+    .lang-tab.active-cn{background:linear-gradient(90deg,rgba(255,123,0,.25),rgba(255,123,0,.1));color:#ff7b00;border-color:rgba(255,123,0,.4);}
+ 
+    /* ── Search ── */
+    .search-wrap{position:relative;margin-bottom:14px;}
+    .search-wrap input{
+      width:100%;padding:13px 18px;border-radius:14px;border:1px solid var(--border);
+      background:rgba(255,255,255,.07);color:white;font-family:'Poppins',sans-serif;
+      font-size:14px;outline:none;transition:.3s;
+    }
+    .search-wrap input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,174,255,.15);}
+    .search-wrap input::placeholder{color:rgba(255,255,255,.35);}
+    .suggestions{
+      position:absolute;top:100%;left:0;right:0;background:#0e1230;
+      border:1px solid var(--border);border-radius:0 0 14px 14px;z-index:100;
+      display:none;max-height:200px;overflow-y:auto;
+    }
+    .suggestion-item{padding:11px 16px;cursor:pointer;font-size:13px;border-bottom:1px solid rgba(255,255,255,.05);}
+    .suggestion-item:hover{background:rgba(0,174,255,.1);color:var(--blue);}
+ 
+    /* ── Filter chips ── */
+    .filter-chips{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+    .chip{
+      padding:6px 14px;border:1px solid rgba(255,255,255,.15);border-radius:999px;
+      background:transparent;color:rgba(255,255,255,.5);font-size:12px;cursor:pointer;
+      font-family:'Poppins',sans-serif;transition:.25s;
+    }
+    .chip.active{background:rgba(255,255,255,.12);color:white;border-color:rgba(255,255,255,.35);}
+ 
+    /* ── Action bar ── */
+    .action-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+    .action-btn{
+      padding:11px 20px;border:none;border-radius:13px;cursor:pointer;
+      font-family:'Poppins',sans-serif;font-weight:600;font-size:13px;transition:.3s;
+    }
+    .action-btn.flash{background:linear-gradient(90deg,#00aeff,#7b61ff);color:white;}
+    .action-btn.flash.cn{background:linear-gradient(90deg,#ff7b00,#ffb347);}
+    .action-btn.dark{background:rgba(255,255,255,.08);color:white;border:1px solid rgba(255,255,255,.15);}
+    .action-btn:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.3);}
+ 
+    /* ── Bulk bar ── */
+    .bulk-bar{
+      display:none;background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);
+      padding:12px 16px;border-radius:14px;margin-bottom:14px;
+      justify-content:space-between;align-items:center;
+    }
+    .bulk-bar.show{display:flex;}
+ 
+    /* ── Input form ── */
+    .form-section{
+      background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+      border-radius:20px;padding:20px;margin-bottom:20px;
+    }
+    .form-section h4{font-size:13px;opacity:.5;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;}
+    .form-row{display:flex;gap:10px;margin-bottom:12px;}
+    .input-group{flex:1;}
+    .input-group label{font-size:12px;opacity:.6;display:block;margin-bottom:6px;letter-spacing:.5px;}
+    .input-group input{
+      width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.07);color:white;font-family:'Poppins',sans-serif;
+      font-size:13px;outline:none;transition:.3s;
+    }
+    .input-group input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,174,255,.12);}
+    .input-group input::placeholder{color:rgba(255,255,255,.25);}
+ 
+    /* Word class checkboxes */
+    .types-grid{
+      display:flex;flex-wrap:wrap;gap:8px;
+      background:rgba(255,255,255,.04);padding:14px;border-radius:14px;
+      border:1px dashed rgba(255,255,255,.15);
+    }
+    .type-check{
+      display:flex;align-items:center;gap:5px;
+      background:rgba(255,255,255,.07);padding:6px 12px;border-radius:999px;
+      cursor:pointer;font-size:12px;font-weight:500;border:1px solid rgba(255,255,255,.1);
+      transition:.25s;user-select:none;
+    }
+    .type-check:has(input:checked){background:rgba(0,174,255,.2);border-color:var(--blue);color:var(--blue);}
+    .type-check.cn-type:has(input:checked){background:rgba(255,123,0,.2);border-color:var(--orange);color:var(--orange);}
+    .type-check input{display:none;}
+    .save-btn{
+      width:100%;padding:13px;border:none;border-radius:14px;cursor:pointer;
+      font-family:'Poppins',sans-serif;font-weight:700;font-size:14px;transition:.35s;margin-top:12px;
+      background:linear-gradient(90deg,#00aeff,#7b61ff);color:white;
+    }
+    .save-btn.cn{background:linear-gradient(90deg,#ff7b00,#ffb347);}
+    .save-btn:hover{transform:translateY(-3px);box-shadow:0 10px 25px rgba(0,174,255,.35);}
+ 
+    /* ── Word cards ── */
+    .word-list{display:flex;flex-direction:column;gap:10px;}
+    .word-card{
+      background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+      border-radius:18px;padding:16px 16px 16px 48px;position:relative;
+      transition:.3s;border-left:4px solid var(--blue);
+    }
+    .word-card.cn-card{border-left-color:var(--orange);}
+    .word-card:hover{transform:translateX(4px);background:rgba(255,255,255,.08);}
+    .word-card.learned{opacity:.55;}
+    .card-check{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:16px;height:16px;cursor:pointer;}
+    .card-actions{position:absolute;top:14px;right:14px;display:flex;gap:10px;}
+    .card-action-btn{border:none;background:none;cursor:pointer;font-size:1rem;padding:2px;transition:.2s;opacity:.6;}
+    .card-action-btn:hover{opacity:1;transform:scale(1.2);}
+    .card-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;}
+    .topic-tag{font-size:11px;background:rgba(0,174,255,.15);color:var(--blue);padding:2px 10px;border-radius:999px;font-weight:600;}
+    .topic-tag.cn{background:rgba(255,123,0,.15);color:var(--orange);}
+    .type-tag{font-size:11px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);padding:2px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.15);}
+    .card-word{font-size:17px;font-weight:700;margin-bottom:4px;}
+    .card-word.cn{font-size:26px;font-family:"Microsoft YaHei",sans-serif;}
+    .card-ipa{font-size:13px;color:rgba(0,174,255,.8);display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+    .speak-btn{cursor:pointer;font-size:1rem;filter:grayscale(1);transition:.2s;}
+    .speak-btn:hover{filter:grayscale(0);}
+    .card-meaning{font-size:13px;color:rgba(255,255,255,.65);font-weight:500;}
+ 
+    /* ── Flashcard ── */
+    .flash-area{display:none;margin-bottom:24px;}
+    .flash-area.show{display:block;}
+    .flash-perspective{perspective:1500px;height:260px;position:relative;}
+    .flash-card{
+      width:100%;height:100%;position:relative;
+      transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,0,.2,1);cursor:pointer;
+    }
+    .flash-card.flipped{transform:rotateY(180deg);}
+    .flash-face{
+      position:absolute;width:100%;height:100%;backface-visibility:hidden;
+      display:flex;flex-direction:column;justify-content:center;align-items:center;
+      border-radius:24px;padding:24px;text-align:center;
+      background:rgba(255,255,255,.07);border:2px solid rgba(0,174,255,.4);
+      box-shadow:0 0 30px rgba(0,174,255,.15);
+    }
+    .flash-face.back{
+      transform:rotateY(180deg);
+      border-color:rgba(123,97,255,.4);
+      box-shadow:0 0 30px rgba(123,97,255,.15);
+    }
+    .flash-face.cn-face{border-color:rgba(255,123,0,.4);box-shadow:0 0 30px rgba(255,123,0,.15);}
+    .flash-face.cn-face.back{border-color:rgba(255,179,71,.4);}
+    .flash-word{font-size:2rem;font-weight:700;}
+    .flash-word.cn-big{font-size:3rem;font-family:"Microsoft YaHei",sans-serif;}
+    .flash-sub{font-size:13px;opacity:.5;margin-top:8px;}
+    .flash-type{font-size:12px;color:var(--blue);margin-bottom:8px;font-weight:600;}
+    .flash-type.cn{color:var(--orange);}
+    .flash-close{
+      position:absolute;top:-14px;right:-8px;z-index:10;
+      background:#e74c3c;color:white;border:none;width:32px;height:32px;
+      border-radius:50%;cursor:pointer;font-weight:700;font-size:15px;
+    }
+    .flash-next{
+      width:100%;padding:12px;margin-top:14px;border:none;border-radius:14px;
+      background:rgba(255,255,255,.1);color:white;cursor:pointer;
+      font-family:'Poppins',sans-serif;font-weight:600;font-size:13px;transition:.3s;display:none;
+    }
+    .flash-next:hover{background:rgba(255,255,255,.18);}
+ 
+    /* ── Move/Copy Modal ── */
+    .modal-overlay{
+      position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;
+      display:flex;align-items:center;justify-content:center;
+      opacity:0;pointer-events:none;transition:.3s;
+    }
+    .modal-overlay.open{opacity:1;pointer-events:all;}
+    .modal{
+      background:#0e1230;border:1px solid var(--border);border-radius:24px;
+      padding:28px;width:90%;max-width:380px;
+      transform:scale(.9);transition:.3s;box-shadow:0 20px 60px rgba(0,0,0,.6);
+    }
+    .modal-overlay.open .modal{transform:scale(1);}
+    .modal h3{font-size:16px;margin-bottom:6px;}
+    .modal p{font-size:12px;opacity:.5;margin-bottom:18px;}
+    .modal-file-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+    .modal-file-btn{
+      padding:12px 16px;border-radius:13px;border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);color:white;cursor:pointer;
+      font-family:'Poppins',sans-serif;font-size:13px;text-align:left;transition:.25s;
+    }
+    .modal-file-btn:hover{background:rgba(0,174,255,.15);border-color:rgba(0,174,255,.4);color:var(--blue);}
+    .modal-file-btn.selected{background:rgba(0,174,255,.2);border-color:var(--blue);color:var(--blue);}
+    .modal-actions{display:flex;gap:10px;}
+    .modal-act-btn{
+      flex:1;padding:12px;border:none;border-radius:13px;cursor:pointer;
+      font-family:'Poppins',sans-serif;font-weight:600;font-size:13px;transition:.3s;
+    }
+    .modal-act-btn.move{background:linear-gradient(90deg,#e74c3c,#c0392b);color:white;}
+    .modal-act-btn.copy{background:linear-gradient(90deg,#00aeff,#7b61ff);color:white;}
+    .modal-act-btn.cancel{background:rgba(255,255,255,.08);color:white;}
+    .modal-act-btn:hover{transform:translateY(-2px);}
+    /* toast */
+    .toast{
+      position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);
+      background:rgba(30,40,80,.95);border:1px solid rgba(0,174,255,.3);
+      color:white;padding:12px 24px;border-radius:999px;font-size:13px;
+      opacity:0;transition:.35s;z-index:2000;white-space:nowrap;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+ 
+    /* Scrollbar */
+    ::-webkit-scrollbar{width:5px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px;}
+  </style>
 </head>
 <body>
-    <div class="file-manager">
-        <label style="margin-bottom: 8px; font-size: 0.8rem; font-weight: bold;">📂 QUẢN LÝ FILE HỌC:</label>
-        <div class="file-controls">
-            <select id="file-selector" onchange="switchFile()"></select>
-            <button class="file-btn" style="background: #2ecc71;" onclick="createNewFile()">+</button>
-            <button class="file-btn" style="background: #e74c3c;" onclick="deleteCurrentFile()">×</button>
-        </div>
+<canvas id="stars"></canvas>
+<div class="blur blur1"></div>
+<div class="blur blur2"></div>
+ 
+<div class="app">
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="logo">🌏 London Pro Max</div>
+    <div class="navbar-right">
+      <div class="file-bar">
+        <select class="file-sel" id="file-selector" onchange="switchFile()"></select>
+        <button class="f-btn add" onclick="createNewFile()" title="Tạo file mới">＋</button>
+        <button class="f-btn del" onclick="deleteCurrentFile()" title="Xóa file">×</button>
+      </div>
+      <div class="xp-badge" id="xp-display">⚡ 0 XP</div>
     </div>
-
-    <div class="nav-tabs">
-        <button class="tab-btn active" style="background:var(--en-color)" onclick="openTab(event, 'english')">Tiếng Anh</button>
-        <button class="tab-btn" style="background:var(--cn-color)" onclick="openTab(event, 'chinese')">Tiếng Trung</button>
+  </nav>
+ 
+  <!-- DASHBOARD -->
+  <div class="dashboard">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <h3>Navigation</h3>
+      <div class="menu">
+        <button class="menu-btn active" onclick="switchLang('en', this)">🇬🇧 English Studio</button>
+        <button class="menu-btn" onclick="switchLang('cn', this)">🇨🇳 Hán Ngữ Studio</button>
+      </div>
+ 
+      <h3 style="margin-top:28px;">Thống kê</h3>
+      <div class="stats" style="grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0;">
+        <div class="stat-card">
+          <div class="stat-label">EN Tổng</div>
+          <div class="stat-num blue" id="stat-en-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">EN Thuộc</div>
+          <div class="stat-num green" id="stat-en-learned">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">CN Tổng</div>
+          <div class="stat-num orange" id="stat-cn-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">CN Thuộc</div>
+          <div class="stat-num green" id="stat-cn-learned">0</div>
+        </div>
+      </div>
+    </aside>
+ 
+    <!-- MAIN -->
+    <main class="main-panel">
+      <!-- EN PANEL -->
+      <div id="panel-en">
+        <div class="lang-tabs">
+          <div style="font-size:22px;font-weight:700;background:linear-gradient(90deg,#00aeff,#7b61ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">English Studio</div>
+        </div>
+ 
+        <!-- Flashcard area EN -->
+        <div class="flash-area" id="en-flash-area">
+          <div class="flash-perspective">
+            <button class="flash-close" onclick="closeFlashcard('en')">✕</button>
+            <div class="flash-card" id="en-flash-card" onclick="this.classList.toggle('flipped')">
+              <div class="flash-face" id="en-front"></div>
+              <div class="flash-face back" id="en-back"></div>
+            </div>
+          </div>
+          <button class="flash-next" id="en-next-btn" onclick="startBulkFlashcard('en')">Từ tiếp theo ➔</button>
+        </div>
+ 
+        <!-- Search -->
+        <div class="search-wrap">
+          <input type="text" id="en-search" placeholder="🔍 Tìm từ hoặc Topic..." onkeyup="handleSearch('en')" onfocus="showSuggestions('en')" onblur="setTimeout(()=>hideSuggestions('en'),200)">
+          <div class="suggestions" id="en-suggestions"></div>
+        </div>
+ 
+        <!-- Filters -->
+        <div class="filter-chips">
+          <button class="chip active" onclick="setFilter('en','all',this)">Tất cả</button>
+          <button class="chip" onclick="setFilter('en','learning',this)">⏳ Đang học</button>
+          <button class="chip" onclick="setFilter('en','learned',this)">✅ Đã thuộc</button>
+        </div>
+ 
+        <!-- Actions -->
+        <div class="action-row">
+          <button class="action-btn flash" onclick="startBulkFlashcard('en')">🎴 Ôn tập Đang học</button>
+        </div>
+ 
+        <!-- Bulk delete bar -->
+        <div class="bulk-bar" id="en-bulk-bar">
+          <span id="en-bulk-count">0 mục chọn</span>
+          <div style="display:flex;gap:8px;">
+            <button class="action-btn dark" onclick="openMoveModal('en')">📦 Move/Copy</button>
+            <button class="action-btn dark" onclick="bulkDelete('en')">🗑 Xóa</button>
+          </div>
+        </div>
+ 
+        <!-- Input Form EN -->
+        <div class="form-section">
+          <h4>➕ Thêm / Sửa từ vựng</h4>
+          <input type="hidden" id="en-edit-id">
+          <div class="form-row">
+            <div class="input-group">
+              <label>Từ mới</label>
+              <input id="en-w" placeholder="word...">
+            </div>
+          </div>
+          <div class="input-group" style="margin-bottom:12px">
+            <label>Từ tính (Word Class)</label>
+            <div class="types-grid" id="en-types">
+              <label class="type-check"><input type="checkbox" value="n"> n</label>
+              <label class="type-check"><input type="checkbox" value="v"> v</label>
+              <label class="type-check"><input type="checkbox" value="adj"> adj</label>
+              <label class="type-check"><input type="checkbox" value="adv"> adv</label>
+              <label class="type-check"><input type="checkbox" value="prep"> prep</label>
+              <label class="type-check"><input type="checkbox" value="conj"> conj</label>
+              <label class="type-check"><input type="checkbox" value="pron"> pron</label>
+              <label class="type-check"><input type="checkbox" value="det"> det</label>
+              <label class="type-check"><input type="checkbox" value="idiom"> idiom</label>
+              <label class="type-check"><input type="checkbox" value="phr"> phr</label>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="input-group">
+              <label>IPA</label>
+              <input id="en-ipa" placeholder="/ɪˈɡzæmpl/">
+            </div>
+            <div class="input-group">
+              <label>Nghĩa</label>
+              <input id="en-m" placeholder="meaning...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="input-group">
+              <label>Topic</label>
+              <input id="en-t" placeholder="e.g. Business, Travel...">
+            </div>
+          </div>
+          <button class="save-btn" id="en-save-btn" onclick="saveWord('en')">💾 Lưu từ vựng</button>
+        </div>
+ 
+        <!-- Word list EN -->
+        <div class="word-list" id="en-list"></div>
+      </div>
+ 
+      <!-- CN PANEL -->
+      <div id="panel-cn" style="display:none;">
+        <div class="lang-tabs">
+          <div style="font-size:22px;font-weight:700;background:linear-gradient(90deg,#ff7b00,#ffb347);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Hán Ngữ Studio</div>
+        </div>
+ 
+        <!-- Flashcard area CN -->
+        <div class="flash-area" id="cn-flash-area">
+          <div class="flash-perspective">
+            <button class="flash-close" onclick="closeFlashcard('cn')">✕</button>
+            <div class="flash-card" id="cn-flash-card" onclick="this.classList.toggle('flipped')">
+              <div class="flash-face cn-face" id="cn-front"></div>
+              <div class="flash-face back cn-face" id="cn-back"></div>
+            </div>
+          </div>
+          <button class="flash-next" id="cn-next-btn" onclick="startBulkFlashcard('cn')">Từ tiếp theo ➔</button>
+        </div>
+ 
+        <!-- Search CN -->
+        <div class="search-wrap">
+          <input type="text" id="cn-search" placeholder="🔍 Tìm Hán tự hoặc Topic..." onkeyup="handleSearch('cn')" onfocus="showSuggestions('cn')" onblur="setTimeout(()=>hideSuggestions('cn'),200)">
+          <div class="suggestions" id="cn-suggestions"></div>
+        </div>
+ 
+        <div class="filter-chips">
+          <button class="chip active" onclick="setFilter('cn','all',this)">Tất cả</button>
+          <button class="chip" onclick="setFilter('cn','learning',this)">⏳ Đang học</button>
+          <button class="chip" onclick="setFilter('cn','learned',this)">✅ Đã thuộc</button>
+        </div>
+ 
+        <div class="action-row">
+          <button class="action-btn flash cn" onclick="startBulkFlashcard('cn')">🎴 Ôn tập Đang học</button>
+        </div>
+ 
+        <div class="bulk-bar" id="cn-bulk-bar">
+          <span id="cn-bulk-count">0 mục chọn</span>
+          <div style="display:flex;gap:8px;">
+            <button class="action-btn dark" onclick="openMoveModal('cn')">📦 Move/Copy</button>
+            <button class="action-btn dark" onclick="bulkDelete('cn')">🗑 Xóa</button>
+          </div>
+        </div>
+ 
+        <!-- Input Form CN -->
+        <div class="form-section">
+          <h4>➕ Thêm / Sửa Hán tự</h4>
+          <input type="hidden" id="cn-edit-id">
+          <div class="form-row">
+            <div class="input-group">
+              <label>Hán tự</label>
+              <input id="cn-w" placeholder="汉字...">
+            </div>
+          </div>
+          <div class="input-group" style="margin-bottom:12px">
+            <label>Từ tính (词性)</label>
+            <div class="types-grid" id="cn-types">
+              <label class="type-check cn-type"><input type="checkbox" value="Danh"> Danh</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Động"> Động</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Tính"> Tính</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Phó"> Phó</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Lượng"> Lượng</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Đại"> Đại</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Giới"> Giới</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Liên"> Liên</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Trợ"> Trợ</label>
+              <label class="type-check cn-type"><input type="checkbox" value="Số"> Số</label>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="input-group">
+              <label>Pinyin</label>
+              <input id="cn-p" placeholder="nǐ hǎo...">
+            </div>
+            <div class="input-group">
+              <label>Nghĩa</label>
+              <input id="cn-m" placeholder="meaning...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="input-group">
+              <label>Topic</label>
+              <input id="cn-t" placeholder="e.g. HSK1, Giao tiếp...">
+            </div>
+          </div>
+          <button class="save-btn cn" id="cn-save-btn" onclick="saveWord('cn')">💾 Lưu Hán tự</button>
+        </div>
+ 
+        <!-- Word list CN -->
+        <div class="word-list" id="cn-list"></div>
+      </div>
+    </main>
+  </div>
+</div>
+ 
+<!-- Move/Copy Modal -->
+<div class="modal-overlay" id="move-modal">
+  <div class="modal">
+    <h3>📦 Di chuyển / Sao chép từ</h3>
+    <p id="modal-desc">Chọn file đích:</p>
+    <div class="modal-file-list" id="modal-file-list"></div>
+    <div class="modal-actions">
+      <button class="modal-act-btn move" onclick="confirmTransfer('move')">✂️ Di chuyển</button>
+      <button class="modal-act-btn copy" onclick="confirmTransfer('copy')">📋 Sao chép</button>
+      <button class="modal-act-btn cancel" onclick="closeModal()">Hủy</button>
     </div>
-
-    <div id="english" class="container active">
-        <h2 style="color:var(--en-color)">English Studio</h2>
-        <div id="en-flash-area" class="flashcard-area">
-            <button class="close-flash" onclick="closeFlashcard('en')">✕</button>
-            <div class="flashcard" onclick="this.classList.toggle('flipped')">
-                <div class="card-face" id="en-front"></div>
-                <div class="card-face card-back" id="en-back"></div>
-            </div>
-            <button class="addBtn" id="en-next-btn" style="background:#2d3436; display:none" onclick="startBulkFlashcard('en')">Từ tiếp theo ➔</button>
+  </div>
+</div>
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+ 
+<script>
+// ── Stars canvas ──
+(function(){
+  const c=document.getElementById('stars'),ctx=c.getContext('2d');
+  let W,H,stars=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.3,s:Math.random()*.4+.1}));}
+  function draw(){ctx.clearRect(0,0,W,H);stars.forEach(s=>{s.y-=s.s;if(s.y<0)s.y=H;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${Math.random()*.5+.3})`;ctx.fill();});}
+  resize();window.addEventListener('resize',resize);setInterval(draw,40);
+})();
+ 
+// ── App State ──
+let currentFilters={en:'all',cn:'all'};
+let currentFileName='File_Mac_Dinh';
+let xp=0;
+ 
+// ── File management ──
+function initFiles(){
+  let files=JSON.parse(localStorage.getItem('APP_FILES'))||['File_Mac_Dinh'];
+  localStorage.setItem('APP_FILES',JSON.stringify(files));
+  currentFileName=localStorage.getItem('CURRENT_FILE_NAME')||files[0];
+  xp=parseInt(localStorage.getItem('APP_XP'))||0;
+  updateFileSelector();renderAll();updateXP();
+}
+function updateFileSelector(){
+  const files=JSON.parse(localStorage.getItem('APP_FILES'));
+  document.getElementById('file-selector').innerHTML=files.map(f=>`<option value="${f}"${f===currentFileName?' selected':''}>${f.replace(/_/g,' ')}</option>`).join('');
+}
+function createNewFile(){
+  let name=prompt('Tên file mới:');
+  if(!name)return;
+  name=name.trim().replace(/\s+/g,'_');
+  let files=JSON.parse(localStorage.getItem('APP_FILES'));
+  if(files.includes(name))return alert('Đã có tên này!');
+  files.push(name);localStorage.setItem('APP_FILES',JSON.stringify(files));
+  currentFileName=name;localStorage.setItem('CURRENT_FILE_NAME',name);
+  updateFileSelector();renderAll();
+}
+function switchFile(){
+  currentFileName=document.getElementById('file-selector').value;
+  localStorage.setItem('CURRENT_FILE_NAME',currentFileName);
+  renderAll();
+}
+function deleteCurrentFile(){
+  let files=JSON.parse(localStorage.getItem('APP_FILES'));
+  if(files.length<=1)return alert('Không thể xóa file cuối cùng!');
+  if(!confirm(`Xóa toàn bộ dữ liệu file "${currentFileName}"?`))return;
+  localStorage.removeItem(`${currentFileName}_EN`);localStorage.removeItem(`${currentFileName}_CN`);
+  files=files.filter(f=>f!==currentFileName);localStorage.setItem('APP_FILES',JSON.stringify(files));
+  currentFileName=files[0];localStorage.setItem('CURRENT_FILE_NAME',currentFileName);
+  updateFileSelector();renderAll();
+}
+ 
+// ── XP ──
+function addXP(n){xp+=n;localStorage.setItem('APP_XP',xp);updateXP();}
+function updateXP(){document.getElementById('xp-display').textContent=`⚡ ${xp} XP`;}
+ 
+// ── Panel switch ──
+function switchLang(lang,btn){
+  document.getElementById('panel-en').style.display=lang==='en'?'block':'none';
+  document.getElementById('panel-cn').style.display=lang==='cn'?'block':'none';
+  document.querySelectorAll('.menu-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+ 
+// ── Save / Edit word ──
+function saveWord(lang){
+  const w=document.getElementById(`${lang}-w`).value.trim();
+  const m=document.getElementById(`${lang}-m`).value.trim();
+  const t=document.getElementById(`${lang}-t`).value.trim()||'Chung';
+  const extra=lang==='en'?document.getElementById('en-ipa').value.trim():document.getElementById('cn-p').value.trim();
+  const editId=document.getElementById(`${lang}-edit-id`).value;
+  const types=Array.from(document.querySelectorAll(`#${lang}-types input:checked`)).map(cb=>cb.value);
+  if(!w||!m)return alert('Vui lòng điền đủ từ và nghĩa!');
+  const key=`${currentFileName}_${lang.toUpperCase()}`;
+  let data=JSON.parse(localStorage.getItem(key))||[];
+  if(editId){
+    data=data.map(i=>i.id==editId?{...i,w,m,t,extra,types}:i);
+    document.getElementById(`${lang}-edit-id`).value='';
+    document.getElementById(`${lang}-save-btn`).textContent=lang==='en'?'💾 Lưu từ vựng':'💾 Lưu Hán tự';
+  } else {
+    data.push({w,m,t,extra,types,id:Date.now(),isLearned:false});
+    addXP(10);
+  }
+  localStorage.setItem(key,JSON.stringify(data));
+  clearForm(lang);renderAll();
+}
+function clearForm(lang){
+  ['w','m','t'].forEach(f=>{const el=document.getElementById(`${lang}-${f}`);if(el)el.value='';});
+  if(lang==='en')document.getElementById('en-ipa').value='';
+  else document.getElementById('cn-p').value='';
+  document.querySelectorAll(`#${lang}-types input`).forEach(cb=>cb.checked=false);
+}
+function editWord(lang,id){
+  const data=JSON.parse(localStorage.getItem(`${currentFileName}_${lang.toUpperCase()}`))||[];
+  const item=data.find(i=>i.id==id);if(!item)return;
+  document.getElementById(`${lang}-w`).value=item.w;
+  document.getElementById(`${lang}-m`).value=item.m;
+  document.getElementById(`${lang}-t`).value=item.t;
+  if(lang==='en')document.getElementById('en-ipa').value=item.extra||'';
+  else document.getElementById('cn-p').value=item.extra||'';
+  document.querySelectorAll(`#${lang}-types input`).forEach(cb=>cb.checked=(item.types||[]).includes(cb.value));
+  document.getElementById(`${lang}-edit-id`).value=id;
+  document.getElementById(`${lang}-save-btn`).textContent='✏️ Cập nhật thay đổi';
+  // Scroll to form
+  document.querySelector(`#panel-${lang} .form-section`).scrollIntoView({behavior:'smooth'});
+}
+ 
+// ── Render ──
+function renderAll(){
+  ['en','cn'].forEach(lang=>{
+    const key=`${currentFileName}_${lang.toUpperCase()}`;
+    const listId=`${lang}-list`;
+    const search=document.getElementById(`${lang}-search`).value.toLowerCase();
+    let data=JSON.parse(localStorage.getItem(key))||[];
+    const total=data.length;const learned=data.filter(i=>i.isLearned).length;
+    document.getElementById(`stat-${lang}-total`).textContent=total;
+    document.getElementById(`stat-${lang}-learned`).textContent=learned;
+    if(currentFilters[lang]==='learning')data=data.filter(i=>!i.isLearned);
+    if(currentFilters[lang]==='learned')data=data.filter(i=>i.isLearned);
+    const filtered=data.filter(i=>i.w.toLowerCase().includes(search)||i.t.toLowerCase().includes(search)).reverse();
+    const isCN=lang==='cn';
+    document.getElementById(listId).innerHTML=filtered.map(i=>{
+      const typeHtml=(i.types||[]).map(t=>`<span class="type-tag">${t}</span>`).join('');
+      const topicClass=isCN?'topic-tag cn':'topic-tag';
+      return `<div class="word-card${isCN?' cn-card':''}${i.isLearned?' learned':''}">
+        <input type="checkbox" class="card-check ${lang}-cb" value="${i.id}" onchange="updateBulkBar('${lang}')">
+        <div class="card-actions">
+          <button class="card-action-btn" onclick="openSingleMoveModal('${lang}',${i.id})" title="Move/Copy">📦</button>
+          <button class="card-action-btn" onclick="editWord('${lang}',${i.id})" title="Sửa">📝</button>
+          <button class="card-action-btn" onclick="startSingleFlashcard('${lang}',${i.id})" title="Flashcard">🎴</button>
+          <button class="card-action-btn" onclick="toggleStatus('${lang}',${i.id})">${i.isLearned?'✅':'⏳'}</button>
         </div>
-        <div id="en-main-ui">
-            <div class="search-container">
-                <input type="text" id="en-search" placeholder="🔍 Tìm từ hoặc Topic..." onkeyup="handleSearch('en')" onfocus="showSuggestions('en')">
-                <div id="en-suggestions" class="suggestions"></div>
-            </div>
-            <div class="filter-group">
-                <button class="filter-btn active" onclick="setFilter('en', 'all')">Tất cả</button>
-                <button class="filter-btn" onclick="setFilter('en', 'learning')">⏳ Đang học</button>
-                <button class="filter-btn" onclick="setFilter('en', 'learned')">✅ Đã thuộc</button>
-            </div>
-            <button class="addBtn" style="background:#2d3436; margin-bottom:15px;" onclick="startBulkFlashcard('en')">🎴 Ôn tập mục "Đang học"</button>
-            <div id="en-bulk-bar" class="bulk-delete-bar"><span id="en-count">0 mục</span><button onclick="bulkDelete('en')">Xóa mục chọn</button></div>
-            
-            <div id="en-input-fields">
-                <input type="hidden" id="en-edit-id">
-                <div class="input-group"><label>Từ mới</label><input id="en-w"></div>
-                <div class="input-group">
-                    <label>Từ tính (Word Class)</label>
-                    <div class="type-checkbox-group" id="en-types">
-                        <label><input type="checkbox" value="n"> n</label><label><input type="checkbox" value="v"> v</label>
-                        <label><input type="checkbox" value="adj"> adj</label><label><input type="checkbox" value="adv"> adv</label>
-                        <label><input type="checkbox" value="prep"> prep</label><label><input type="checkbox" value="conj"> conj</label>
-                        <label><input type="checkbox" value="pron"> pron</label><label><input type="checkbox" value="det"> det</label>
-                        <label><input type="checkbox" value="idiom"> idiom</label><label><input type="checkbox" value="phr"> phr</label>
-                    </div>
-                </div>
-                <div class="input-group"><label>IPA & Nghĩa</label>
-                    <div style="display:flex; gap:5px"><input id="en-ipa" placeholder="IPA" style="width:40%"><input id="en-m" placeholder="Nghĩa" style="width:60%"></div>
-                </div>
-                <div class="input-group"><label>Topic</label><input id="en-t"></div>
-                <button class="addBtn" id="en-save-btn" style="background:var(--en-color)" onclick="saveWord('en')">Lưu từ vựng</button>
-            </div>
-            <div id="en-list" style="margin-top:20px"></div>
-        </div>
-    </div>
-
-    <div id="chinese" class="container">
-        <h2 style="color:var(--cn-color)">Hán Ngữ Studio</h2>
-        <div id="cn-flash-area" class="flashcard-area">
-            <button class="close-flash" onclick="closeFlashcard('cn')">✕</button>
-            <div class="flashcard" onclick="this.classList.toggle('flipped')">
-                <div class="card-face" id="cn-front" style="border-color:var(--cn-color)"></div>
-                <div class="card-face card-back" id="cn-back" style="border-color:var(--cn-color)"></div>
-            </div>
-            <button class="addBtn" id="cn-next-btn" style="background:#2d3436; display:none" onclick="startBulkFlashcard('cn')">Từ tiếp theo ➔</button>
-        </div>
-        <div id="cn-main-ui">
-            <div class="search-container">
-                <input type="text" id="cn-search" placeholder="🔍 Tìm Hán tự hoặc Topic..." onkeyup="handleSearch('cn')" onfocus="showSuggestions('cn')">
-                <div id="cn-suggestions" class="suggestions"></div>
-            </div>
-            <div class="filter-group">
-                <button class="filter-btn active" onclick="setFilter('cn', 'all')">Tất cả</button>
-                <button class="filter-btn" onclick="setFilter('cn', 'learning')">⏳ Đang học</button>
-                <button class="filter-btn" onclick="setFilter('cn', 'learned')">✅ Đã thuộc</button>
-            </div>
-            <button class="addBtn" style="background:#2d3436; margin-bottom:15px;" onclick="startBulkFlashcard('cn')">🎴 Ôn tập mục "Đang học"</button>
-            <div id="cn-bulk-bar" class="bulk-delete-bar"><span id="cn-count">0 mục</span><button onclick="bulkDelete('cn')">Xóa mục chọn</button></div>
-            
-            <div id="cn-input-fields">
-                <input type="hidden" id="cn-edit-id">
-                <div class="input-group"><label>Hán tự</label><input id="cn-w"></div>
-                <div class="input-group">
-                    <label>Từ tính (词性)</label>
-                    <div class="type-checkbox-group" id="cn-types">
-                        <label><input type="checkbox" value="Danh"> Danh</label><label><input type="checkbox" value="Động"> Động</label>
-                        <label><input type="checkbox" value="Tính"> Tính</label><label><input type="checkbox" value="Phó"> Phó</label>
-                        <label><input type="checkbox" value="Lượng"> Lượng</label><label><input type="checkbox" value="Đại"> Đại</label>
-                        <label><input type="checkbox" value="Giới"> Giới</label><label><input type="checkbox" value="Liên"> Liên</label>
-                        <label><input type="checkbox" value="Trợ"> Trợ</label><label><input type="checkbox" value="Số"> Số</label>
-                    </div>
-                </div>
-                <div class="input-group"><label>Pinyin & Nghĩa</label>
-                    <div style="display:flex; gap:5px"><input id="cn-p" placeholder="Pinyin" style="width:40%"><input id="cn-m" placeholder="Nghĩa" style="width:60%"></div>
-                </div>
-                <div class="input-group"><label>Topic</label><input id="cn-t"></div>
-                <button class="addBtn" id="cn-save-btn" style="background:var(--cn-color)" onclick="saveWord('cn')">Lưu Hán tự</button>
-            </div>
-            <div id="cn-display-list" style="margin-top:20px"></div>
-        </div>
-    </div>
-
-    <script>
-        let synth = window.speechSynthesis;
-        let currentFilters = { en: 'all', cn: 'all' };
-        let currentFileName = "File_Mac_Dinh";
-
-        function initFiles() {
-            let files = JSON.parse(localStorage.getItem('APP_FILES')) || ["File_Mac_Dinh"];
-            localStorage.setItem('APP_FILES', JSON.stringify(files));
-            currentFileName = localStorage.getItem('CURRENT_FILE_NAME') || files[0];
-            updateFileSelector();
-            renderAll();
-        }
-
-        function updateFileSelector() {
-            const files = JSON.parse(localStorage.getItem('APP_FILES'));
-            document.getElementById('file-selector').innerHTML = files.map(f => `<option value="${f}" ${f===currentFileName?'selected':''}>${f.replace(/_/g,' ')}</option>`).join('');
-        }
-
-        function createNewFile() {
-            let name = prompt("Tên file mới:");
-            if (!name) return;
-            name = name.trim().replace(/\s+/g, '_');
-            let files = JSON.parse(localStorage.getItem('APP_FILES'));
-            if (files.includes(name)) return alert("Đã có tên này!");
-            files.push(name);
-            localStorage.setItem('APP_FILES', JSON.stringify(files));
-            currentFileName = name; localStorage.setItem('CURRENT_FILE_NAME', name);
-            updateFileSelector(); renderAll();
-        }
-
-        function switchFile() {
-            currentFileName = document.getElementById('file-selector').value;
-            localStorage.setItem('CURRENT_FILE_NAME', currentFileName);
-            renderAll();
-        }
-
-        function deleteCurrentFile() {
-            let files = JSON.parse(localStorage.getItem('APP_FILES'));
-            if (files.length <= 1) return alert("Không thể xóa file cuối cùng!");
-            if (!confirm(`Xóa toàn bộ dữ liệu file "${currentFileName}"?`)) return;
-            localStorage.removeItem(`${currentFileName}_EN`); localStorage.removeItem(`${currentFileName}_CN`);
-            files = files.filter(f => f !== currentFileName);
-            localStorage.setItem('APP_FILES', JSON.stringify(files));
-            currentFileName = files[0]; localStorage.setItem('CURRENT_FILE_NAME', currentFileName);
-            updateFileSelector(); renderAll();
-        }
-
-        function saveWord(lang) {
-            const w = document.getElementById(`${lang}-w`).value;
-            const m = document.getElementById(`${lang}-m`).value;
-            const t = document.getElementById(`${lang}-t`).value || 'Chung';
-            const extra = lang === 'en' ? document.getElementById('en-ipa').value : document.getElementById('cn-p').value;
-            const editId = document.getElementById(`${lang}-edit-id`).value;
-            const typeCheckboxes = document.querySelectorAll(`#${lang}-types input:checked`);
-            const types = Array.from(typeCheckboxes).map(cb => cb.value);
-
-            if(!w || !m) return alert("Vui lòng điền đủ từ và nghĩa!");
-            const key = `${currentFileName}_${lang.toUpperCase()}`;
-            let data = JSON.parse(localStorage.getItem(key)) || [];
-
-            if (editId) {
-                // Chế độ Cập nhật
-                data = data.map(item => item.id == editId ? {...item, w, m, t, extra, types} : item);
-                document.getElementById(`${lang}-edit-id`).value = "";
-                document.getElementById(`${lang}-save-btn`).innerText = lang === 'en' ? "Lưu từ vựng" : "Lưu Hán tự";
-            } else {
-                // Chế độ Thêm mới
-                data.push({w, m, t, extra, types, id: Date.now(), isLearned: false});
-            }
-
-            localStorage.setItem(key, JSON.stringify(data));
-            renderAll();
-            
-            // Clear fields
-            document.getElementById(`${lang}-w`).value = '';
-            document.getElementById(`${lang}-m`).value = '';
-            document.getElementById(`${lang}-t`).value = '';
-            if(lang==='en') document.getElementById('en-ipa').value = ''; else document.getElementById('cn-p').value = '';
-            typeCheckboxes.forEach(cb => cb.checked = false);
-        }
-
-        function editWord(lang, id) {
-            const key = `${currentFileName}_${lang.toUpperCase()}`;
-            const data = JSON.parse(localStorage.getItem(key)) || [];
-            const item = data.find(i => i.id == id);
-            if (!item) return;
-
-            document.getElementById(`${lang}-w`).value = item.w;
-            document.getElementById(`${lang}-m`).value = item.m;
-            document.getElementById(`${lang}-t`).value = item.t;
-            if(lang==='en') document.getElementById('en-ipa').value = item.extra; 
-            else document.getElementById('cn-p').value = item.extra;
-            
-            // Điền checkbox
-            document.querySelectorAll(`#${lang}-types input`).forEach(cb => {
-                cb.checked = item.types.includes(cb.value);
-            });
-
-            document.getElementById(`${lang}-edit-id`).value = id;
-            document.getElementById(`${lang}-save-btn`).innerText = "Cập nhật thay đổi";
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function renderAll() {
-            ['en', 'cn'].forEach(lang => {
-                const key = `${currentFileName}_${lang.toUpperCase()}`;
-                const listId = lang === 'en' ? 'en-list' : 'cn-display-list';
-                const searchVal = document.getElementById(`${lang}-search`).value.toLowerCase();
-                let data = JSON.parse(localStorage.getItem(key)) || [];
-                
-                if(currentFilters[lang] === 'learning') data = data.filter(i => !i.isLearned);
-                if(currentFilters[lang] === 'learned') data = data.filter(i => i.isLearned);
-                
-                const filtered = data.filter(i => i.w.toLowerCase().includes(searchVal) || i.t.toLowerCase().includes(searchVal)).reverse();
-                
-                document.getElementById(listId).innerHTML = filtered.map(i => {
-                    const typeHtml = (i.types || []).map(t => `<span class="type-tag">${t}</span>`).join('');
-                    return `
-                    <div class="word-item" style="border-left-color:${lang==='en'?'var(--en-color)':'var(--cn-color)'}; opacity: ${i.isLearned ? 0.7 : 1}">
-                        <input type="checkbox" class="select-item-check ${lang}-item-cb" value="${i.id}" onchange="updateBulkBar('${lang}')">
-                        <div class="action-btns">
-                            <button class="edit-word-btn" onclick="editWord('${lang}', ${i.id})" title="Sửa từ">📝</button>
-                            <button class="mini-flash-btn" onclick="startSingleFlashcard('${lang}', ${i.id})" title="Học từ này">🎴</button>
-                            <button class="status-btn" onclick="toggleStatus('${lang}', ${i.id})">${i.isLearned ? '✅' : '⏳'}</button>
-                        </div>
-                        <div class="tag-row"><span class="topic-tag">${i.t}</span>${typeHtml}</div>
-                        ${lang==='en' ? `<b>${i.w}</b>` : `<div class="cn-char">${i.w}</div>`}
-                        <div class="ipa-box">${i.extra} <span class="speak-icon" onclick="speak('${i.w}', '${lang}')">🔊</span></div>
-                        <div style="margin-top:5px; color:#444; font-weight:500">${i.m}</div>
-                    </div>`}).join('');
-                updateBulkBar(lang);
-            });
-        }
-
-        function toggleStatus(lang, id) {
-            const key = `${currentFileName}_${lang.toUpperCase()}`;
-            let data = JSON.parse(localStorage.getItem(key));
-            data = data.map(item => { if(item.id === id) item.isLearned = !item.isLearned; return item; });
-            localStorage.setItem(key, JSON.stringify(data));
-            renderAll();
-        }
-
-        function startSingleFlashcard(lang, id) {
-            const data = JSON.parse(localStorage.getItem(`${currentFileName}_${lang.toUpperCase()}`)) || [];
-            const item = data.find(i => i.id === id);
-            showFlashcardUI(lang, item, false);
-        }
-
-        function startBulkFlashcard(lang) {
-            const data = (JSON.parse(localStorage.getItem(`${currentFileName}_${lang.toUpperCase()}`)) || []).filter(i => !i.isLearned);
-            if(!data.length) return alert("Không có từ nào trong mục 'Đang học'!");
-            const randomItem = data[Math.floor(Math.random() * data.length)];
-            showFlashcardUI(lang, randomItem, true);
-        }
-
-        function showFlashcardUI(lang, item, isBulk) {
-            document.getElementById(`${lang}-main-ui`).style.display = 'none';
-            document.getElementById(`${lang}-flash-area`).style.display = 'block';
-            document.getElementById(`${lang}-next-btn`).style.display = isBulk ? 'block' : 'none';
-            const card = document.querySelector(`#${lang}-flash-area .flashcard`);
-            card.classList.remove('flipped');
-            const typeStr = item.types && item.types.length ? `(${item.types.join(', ')})` : '';
-            document.getElementById(`${lang}-front`).innerHTML = `
-                <div style="font-size:0.8rem; color:red; margin-bottom:5px">${typeStr}</div>
-                <div style="${lang==='cn'?'font-size:2.2rem':''}">${item.w}</div>
-                <small style="color:#666">${item.extra}</small>
-            `;
-            document.getElementById(`${lang}-back`).innerText = item.m;
-        }
-
-        function closeFlashcard(lang) {
-            document.getElementById(`${lang}-main-ui`).style.display = 'block';
-            document.getElementById(`${lang}-flash-area`).style.display = 'none';
-        }
-
-        function speak(text, lang) {
-            synth.cancel();
-            const msg = new SpeechSynthesisUtterance(text);
-            msg.lang = (lang === 'en') ? 'en-US' : 'zh-CN';
-            msg.rate = 0.85; synth.speak(msg);
-        }
-
-        function handleSearch(lang) { renderAll(); showSuggestions(lang); }
-        function showSuggestions(lang) {
-            const data = JSON.parse(localStorage.getItem(`${currentFileName}_${lang.toUpperCase()}`)) || [];
-            const input = document.getElementById(`${lang}-search`).value.toLowerCase();
-            const suggestBox = document.getElementById(`${lang}-suggestions`);
-            const topics = [...new Set(data.map(item => item.t))];
-            const filtered = topics.filter(t => t.toLowerCase().includes(input));
-            if (filtered.length > 0 && input !== "") {
-                suggestBox.innerHTML = filtered.map(t => `<div class="suggestion-item" onclick="applyFilter('${lang}', '${t}')">Topic: ${t}</div>`).join('');
-                suggestBox.style.display = 'block';
-            } else suggestBox.style.display = 'none';
-        }
-        function applyFilter(lang, topic) { document.getElementById(`${lang}-search`).value = topic; document.getElementById(`${lang}-suggestions`).style.display = 'none'; renderAll(); }
-        
-        function openTab(evt, name) {
-            document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
-            document.getElementById(name).classList.add('active');
-            evt.currentTarget.classList.add('active');
-            closeFlashcard('en'); closeFlashcard('cn');
-        }
-
-        function setFilter(lang, type) {
-            currentFilters[lang] = type;
-            const parent = lang === 'en' ? 'english' : 'chinese';
-            document.querySelectorAll(`#${parent} .filter-btn`).forEach(b => b.classList.remove('active'));
-            event.target.classList.add('active');
-            renderAll();
-        }
-
-        function updateBulkBar(lang) {
-            const checked = document.querySelectorAll(`.${lang}-item-cb:checked`);
-            const bar = document.getElementById(`${lang}-bulk-bar`);
-            bar.style.display = checked.length > 0 ? 'flex' : 'none';
-            if(checked.length > 0) document.getElementById(`${lang}-count`).innerText = `${checked.length} mục chọn`;
-        }
-
-        function bulkDelete(lang) {
-            if(!confirm("Xóa các từ đã chọn?")) return;
-            const key = `${currentFileName}_${lang.toUpperCase()}`;
-            let data = JSON.parse(localStorage.getItem(key));
-            const ids = Array.from(document.querySelectorAll(`.${lang}-item-cb:checked`)).map(cb => parseInt(cb.value));
-            data = data.filter(item => !ids.includes(item.id));
-            localStorage.setItem(key, JSON.stringify(data));
-            renderAll();
-        }
-
-        window.onload = () => { initFiles(); };
-    </script>
+        <div class="card-tags"><span class="${topicClass}">${i.t}</span>${typeHtml}</div>
+        <div class="card-word${isCN?' cn':''}">${i.w}</div>
+        <div class="card-ipa">${i.extra||''}<span class="speak-btn" onclick="speak('${i.w}','${lang}')">🔊</span></div>
+        <div class="card-meaning">${i.m}</div>
+      </div>`;
+    }).join('');
+    updateBulkBar(lang);
+  });
+}
+ 
+function toggleStatus(lang,id){
+  const key=`${currentFileName}_${lang.toUpperCase()}`;
+  let data=JSON.parse(localStorage.getItem(key));
+  data=data.map(i=>{if(i.id===id){i.isLearned=!i.isLearned;if(i.isLearned)addXP(5);}return i;});
+  localStorage.setItem(key,JSON.stringify(data));renderAll();
+}
+ 
+// ── Search / Filter ──
+function handleSearch(lang){renderAll();showSuggestions(lang);}
+function showSuggestions(lang){
+  const data=JSON.parse(localStorage.getItem(`${currentFileName}_${lang.toUpperCase()}`))||[];
+  const input=document.getElementById(`${lang}-search`).value.toLowerCase();
+  const box=document.getElementById(`${lang}-suggestions`);
+  if(!input){box.style.display='none';return;}
+  const topics=[...new Set(data.map(i=>i.t))].filter(t=>t.toLowerCase().includes(input));
+  if(topics.length){box.innerHTML=topics.map(t=>`<div class="suggestion-item" onmousedown="applyTopic('${lang}','${t}')">📁 ${t}</div>`).join('');box.style.display='block';}
+  else box.style.display='none';
+}
+function hideSuggestions(lang){document.getElementById(`${lang}-suggestions`).style.display='none';}
+function applyTopic(lang,topic){document.getElementById(`${lang}-search`).value=topic;hideSuggestions(lang);renderAll();}
+function setFilter(lang,type,btn){
+  currentFilters[lang]=type;
+  const panel=document.getElementById(`panel-${lang}`);
+  panel.querySelectorAll('.chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderAll();
+}
+ 
+// ── Bulk delete ──
+function updateBulkBar(lang){
+  const checked=document.querySelectorAll(`.${lang}-cb:checked`);
+  const bar=document.getElementById(`${lang}-bulk-bar`);
+  bar.classList.toggle('show',checked.length>0);
+  document.getElementById(`${lang}-bulk-count`).textContent=`${checked.length} mục chọn`;
+}
+function bulkDelete(lang){
+  if(!confirm('Xóa các từ đã chọn?'))return;
+  const key=`${currentFileName}_${lang.toUpperCase()}`;
+  let data=JSON.parse(localStorage.getItem(key));
+  const ids=Array.from(document.querySelectorAll(`.${lang}-cb:checked`)).map(cb=>parseInt(cb.value));
+  data=data.filter(i=>!ids.includes(i.id));
+  localStorage.setItem(key,JSON.stringify(data));renderAll();
+}
+ 
+// ── Flashcard ──
+function startSingleFlashcard(lang,id){
+  const data=JSON.parse(localStorage.getItem(`${currentFileName}_${lang.toUpperCase()}`))||[];
+  const item=data.find(i=>i.id===id);
+  if(item)showFlashcard(lang,item,false);
+}
+function startBulkFlashcard(lang){
+  const data=(JSON.parse(localStorage.getItem(`${currentFileName}_${lang.toUpperCase()}`))||[]).filter(i=>!i.isLearned);
+  if(!data.length)return alert("Không có từ nào trong mục 'Đang học'!");
+  showFlashcard(lang,data[Math.floor(Math.random()*data.length)],true);
+}
+function showFlashcard(lang,item,bulk){
+  const area=document.getElementById(`${lang}-flash-area`);
+  area.classList.add('show');
+  const card=document.getElementById(`${lang}-flash-card`);
+  card.classList.remove('flipped');
+  const isCN=lang==='cn';
+  const typeStr=(item.types&&item.types.length)?`(${item.types.join(', ')})`:'';
+  document.getElementById(`${lang}-front`).innerHTML=`
+    <div class="flash-type${isCN?' cn':''}">${typeStr}</div>
+    <div class="flash-word${isCN?' cn-big':''}">${item.w}</div>
+    <div class="flash-sub">${item.extra||''} ${item.extra?`<span class="speak-btn" onclick="speak('${item.w}','${lang}');event.stopPropagation()">🔊</span>`:''}</div>`;
+  document.getElementById(`${lang}-back`).innerHTML=`<div class="flash-word" style="font-size:1.4rem">${item.m}</div>`;
+  const nextBtn=document.getElementById(`${lang}-next-btn`);
+  nextBtn.style.display=bulk?'block':'none';
+}
+function closeFlashcard(lang){
+  document.getElementById(`${lang}-flash-area`).classList.remove('show');
+  document.getElementById(`${lang}-flash-card`).classList.remove('flipped');
+}
+ 
+// ── TTS ──
+function speak(text,lang){
+  const synth=window.speechSynthesis;synth.cancel();
+  const msg=new SpeechSynthesisUtterance(text);
+  msg.lang=lang==='en'?'en-US':'zh-CN';msg.rate=.85;synth.speak(msg);
+}
+ 
+// ── Move / Copy ──
+let _transferLang=null, _transferIds=[], _targetFile=null;
+ 
+function openMoveModal(lang){
+  const ids=Array.from(document.querySelectorAll(`.${lang}-cb:checked`)).map(cb=>parseInt(cb.value));
+  if(!ids.length)return;
+  _transferLang=lang; _transferIds=ids; _targetFile=null;
+  _buildModalFileList();
+  document.getElementById('modal-desc').textContent=`Chọn file đích cho ${ids.length} từ đã chọn:`;
+  document.getElementById('move-modal').classList.add('open');
+}
+ 
+function openSingleMoveModal(lang,id){
+  _transferLang=lang; _transferIds=[id]; _targetFile=null;
+  _buildModalFileList();
+  document.getElementById('modal-desc').textContent='Chọn file đích:';
+  document.getElementById('move-modal').classList.add('open');
+}
+ 
+function _buildModalFileList(){
+  const files=JSON.parse(localStorage.getItem('APP_FILES'))||[];
+  const others=files.filter(f=>f!==currentFileName);
+  if(!others.length){
+    document.getElementById('modal-file-list').innerHTML='<p style="opacity:.5;font-size:13px">Không có file nào khác. Hãy tạo thêm file!</p>';
+    return;
+  }
+  document.getElementById('modal-file-list').innerHTML=others.map(f=>`
+    <button class="modal-file-btn" onclick="selectModalFile(this,'${f}')">${f.replace(/_/g,' ')}</button>
+  `).join('');
+}
+ 
+function selectModalFile(btn,file){
+  document.querySelectorAll('.modal-file-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  _targetFile=file;
+}
+ 
+function confirmTransfer(mode){
+  if(!_targetFile)return showToast('⚠️ Chưa chọn file đích!');
+  const srcKey=`${currentFileName}_${_transferLang.toUpperCase()}`;
+  const dstKey=`${_targetFile}_${_transferLang.toUpperCase()}`;
+  let src=JSON.parse(localStorage.getItem(srcKey))||[];
+  let dst=JSON.parse(localStorage.getItem(dstKey))||[];
+  const items=src.filter(i=>_transferIds.includes(i.id));
+  // avoid duplicates by word
+  const dstWords=new Set(dst.map(i=>i.w));
+  const toAdd=items.filter(i=>!dstWords.has(i.w));
+  dst.push(...toAdd.map(i=>({...i,id:Date.now()+Math.random()})));
+  localStorage.setItem(dstKey,JSON.stringify(dst));
+  if(mode==='move'){
+    src=src.filter(i=>!_transferIds.includes(i.id));
+    localStorage.setItem(srcKey,JSON.stringify(src));
+  }
+  closeModal();
+  renderAll();
+  const skipped=items.length-toAdd.length;
+  let msg=mode==='move'?`✂️ Đã chuyển ${toAdd.length} từ sang "${_targetFile.replace(/_/g,' ')}"`:`📋 Đã sao chép ${toAdd.length} từ sang "${_targetFile.replace(/_/g,' ')}"`;
+  if(skipped)msg+=` (bỏ qua ${skipped} từ trùng)`;
+  showToast(msg);
+}
+ 
+function closeModal(){document.getElementById('move-modal').classList.remove('open');}
+ 
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+ 
+window.onload=initFiles;
+</script>
 </body>
 </html>
